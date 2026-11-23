@@ -146,9 +146,11 @@ function Hero() {
 
         <div className="hero-in" style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
           <Magnet><a href="#experience" style={ctaPrimary}>VIEW EXPERIENCE</a></Magnet>
-          <Magnet>
-            <a href={D.resume.href} download="Filip_csupka_CV.docx" style={ctaGhost}>{D.resume.label}</a>
-          </Magnet>
+          {D.resume.map((r) => (
+            <Magnet key={r.href}>
+              <a href={r.href} download={r.href.slice(1)} style={ctaGhost}>{r.label}</a>
+            </Magnet>
+          ))}
           <Magnet>
             <a href="https://github.com/Filipcsupka" target="_blank" rel="noopener noreferrer" style={ctaGhost}>GITHUB →</a>
           </Magnet>
