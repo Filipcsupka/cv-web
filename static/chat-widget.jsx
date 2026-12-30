@@ -1,17 +1,10 @@
-/* global React */
+import React from "react";
 /* AI Chat Widget — talks to the RAG API running on the home GPU node.
    Streaming via SSE (fetch + ReadableStream). Terminal aesthetic matches the site. */
 
 const AI_CHAT_URL = "https://ai.filipcsupka.online";
 
-const SUGGESTIONS = [
-  "What is Filip's strongest skill?",
-  "Tell me about the GPU setup powering this chat",
-  "What does Filip do on weekends?",
-  "Is Filip open to new roles?",
-];
-
-function ChatWidget() {
+export function ChatWidget({ copy }) {
   const [open, setOpen]       = React.useState(false);
   const [messages, setMessages] = React.useState([]);
   const [input, setInput]     = React.useState("");
@@ -84,7 +77,7 @@ function ChatWidget() {
         const next = [...prev];
         const last = next[next.length - 1];
         if (last.role === "assistant")
-          next[next.length - 1] = { ...last, text: "Halucinator is offline — running on an old gaming PC saving electricity. Can be started for a demo if needed 🎮" };
+          next[next.length - 1] = { ...last, text: copy.offline };
         return next;
       });
     } finally {
@@ -139,7 +132,7 @@ function ChatWidget() {
     /* trigger button */
     React.createElement("button", {
       onClick: () => setOpen(o => !o),
-      "aria-label": "Open AI chat",
+      "aria-label": open ? copy.close : copy.open,
       style: S.btn,
     }, open ? "✕" : "⚡"),
 
@@ -148,10 +141,10 @@ function ChatWidget() {
       /* header */
       React.createElement("div", { style: S.header },
         React.createElement("span", { style: { color: apiOk === false ? "#ff4d6d" : "#5cffb1", fontSize: 11 } }, "●"),
-        React.createElement("span", { style: { color: "#edf7ff", fontSize: 13, fontWeight: 700 } }, "Halucinator"),
+        React.createElement("span", { style: { color: "#edf7ff", fontSize: 13, fontWeight: 700 } }, copy.name),
         React.createElement("span", {
           style: { color: "#5f7f9e", fontSize: 11, marginLeft: "auto" }
-        }, apiOk === null ? "connecting..." : apiOk ? "RTX 2070 · qwen3:8b" : "⚠ napping"),
+        }, apiOk === null ? copy.connecting : apiOk ? copy.online : copy.unavailable),
       ),
 
       /* messages area */
@@ -159,8 +152,8 @@ function ChatWidget() {
         messages.length === 0 && React.createElement("div", null,
           React.createElement("p", {
             style: { color: "#a8bfd6", fontSize: 12, margin: "0 0 10px" }
-          }, "Ask me anything about Filip — skills, projects, experience, or how this GPU-powered chatbot works."),
-          SUGGESTIONS.map(s =>
+          }, copy.intro),
+          copy.suggestions.map(s =>
             React.createElement("button", {
               key: s,
               onClick: () => sendMessage(s),
@@ -191,7 +184,7 @@ function ChatWidget() {
                 fontSize: 10, display: "block", marginBottom: 3,
                 color: msg.role === "user" ? "#42e0ff" : "#5cffb1",
               }
-            }, msg.role === "user" ? "> you" : "$ halucinator"),
+            }, msg.role === "user" ? copy.user : copy.assistant),
             React.createElement("span", {
               style: { fontSize: 13, color: "#edf7ff", whiteSpace: "pre-wrap", wordBreak: "break-word" }
             },
@@ -217,7 +210,8 @@ function ChatWidget() {
           value: input,
           onChange: e => setInput(e.target.value),
           onKeyDown: e => e.key === "Enter" && !e.shiftKey && sendMessage(input),
-          placeholder: "ask about Filip...",
+          placeholder: copy.placeholder,
+          "aria-label": copy.placeholder,
           disabled: loading,
           style: {
             flex: 1, background: "#03101f", border: "1px solid #24577e",
@@ -235,7 +229,7 @@ function ChatWidget() {
             cursor: loading ? "not-allowed" : "pointer",
             fontFamily: "'JetBrains Mono', monospace", fontWeight: 700,
           }
-        }, loading ? "..." : "send"),
+        }, loading ? "..." : copy.send),
       ),
     ),
 

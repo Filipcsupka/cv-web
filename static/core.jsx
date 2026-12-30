@@ -1,11 +1,13 @@
-/* global React, ReactDOM, gsap, ScrollTrigger, Aurora, SplitHeading, Magnet, GradientText, DecryptedText, Reveal */
-const { useState, useEffect, useRef, useLayoutEffect } = React;
-const D = window.CV_DATA;
+import React, { useState, useEffect, useRef } from "react";
+import {
+  gsap, Aurora, SplitHeading, Magnet, DecryptedText, fxReduced, useMotionLayoutEffect,
+} from "./fx";
 
 function useIsMobile(breakpoint = 768) {
-  const [mobile, setMobile] = useState(typeof window !== "undefined" ? window.innerWidth < breakpoint : false);
+  const [mobile, setMobile] = useState(false);
   useEffect(() => {
     const on = () => setMobile(window.innerWidth < breakpoint);
+    on();
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, [breakpoint]);
@@ -14,21 +16,22 @@ function useIsMobile(breakpoint = 768) {
 
 /* ─── Typing rotator ──────────────────────────────────────────── */
 function useTyping(words, speed = 70, pause = 1600) {
-  const [s, setS] = useState("");
+  const [s, setS] = useState(words[0]);
   const [i, setI] = useState(0);
-  const [j, setJ] = useState(0);
+  const [j, setJ] = useState(words[0].length);
   const [del, setDel] = useState(false);
   useEffect(() => {
+    if (fxReduced()) return;
     const word = words[i];
     const t = setTimeout(() => {
       if (!del) {
         if (j < word.length) { setS(word.slice(0, j + 1)); setJ(j + 1); }
-        else { setTimeout(() => setDel(true), pause); }
+        else { setDel(true); }
       } else {
         if (j > 0) { setS(word.slice(0, j - 1)); setJ(j - 1); }
         else { setDel(false); setI((i + 1) % words.length); }
       }
-    }, del ? speed / 2 : speed);
+    }, del ? speed / 2 : j === word.length ? pause : speed);
     return () => clearTimeout(t);
   }, [i, j, del, words, speed, pause]);
   return s;
@@ -37,7 +40,7 @@ function useTyping(words, speed = 70, pause = 1600) {
 /* ─── Background: Aurora (React Bits) + faint grid, fades on scroll ─── */
 function Backdrop() {
   const ref = useRef(null);
-  useLayoutEffect(() => {
+  useMotionLayoutEffect(() => {
     if (fxReduced()) return;
     const tween = gsap.to(ref.current, {
       opacity: 0.22, ease: "none",
@@ -67,18 +70,18 @@ function Backdrop() {
 }
 
 /* ─── Hero ──────────────────────────────────────────────────── */
-function Hero() {
+function Hero({ data: D }) {
   const role = useTyping(D.roles);
   const isMobile = useIsMobile();
   const sectionRef = useRef(null);
   const contentRef = useRef(null);
 
-  useLayoutEffect(() => {
+  useMotionLayoutEffect(() => {
     if (fxReduced()) return;
     const ctx = gsap.context(() => {
       // intro: badge, role line, subtitle, CTAs in sequence after the name
       gsap.from(".hero-in", {
-        y: 22, opacity: 0, duration: 0.9, ease: "power3.out",
+        y: 22, duration: 0.9, ease: "power3.out",
         stagger: 0.12, delay: 0.55,
       });
       // parallax out as the hero scrolls away
@@ -111,20 +114,20 @@ function Hero() {
             background: "rgba(92,255,177,0.08)", border: "1px solid rgba(92,255,177,0.3)",
             borderRadius: 3, padding: "2px 8px", color: "#5cffb1",
           }}>
-            status: {D.statusBadge}
+            {D.ui.status}: {D.statusBadge}
           </span>
         </div>
 
         <SplitHeading as="h1" immediate delay={0.1}
           gradient="linear-gradient(135deg, #edf7ff 0%, #42e0ff 50%, #5cffb1 100%)"
           style={{
-            fontFamily: "'Orbitron', monospace",
+            fontFamily: "'Oxanium', monospace",
             fontSize: "clamp(2.6rem, 8vw, 6.2rem)",
-            fontWeight: 900, letterSpacing: "0.06em", lineHeight: 1.08, margin: 0,
+            fontWeight: 800, letterSpacing: "0.06em", lineHeight: 1.08, margin: 0,
             paddingBottom: "0.06em",
             filter: "drop-shadow(0 0 28px rgba(66,224,255,0.28))",
           }}>
-          FILIP CSUPKA
+          {D.name}
         </SplitHeading>
 
         <div className="hero-in" style={{ marginTop: 12, marginBottom: 20 }}>
@@ -145,17 +148,12 @@ function Hero() {
         </p>
 
         <div className="hero-in" style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
-          <Magnet><a href="#experience" style={ctaPrimary}>VIEW EXPERIENCE</a></Magnet>
-          {D.resume.map((r) => (
-            <Magnet key={r.href}>
-              <a href={r.href} download={r.href.slice(1)} style={ctaGhost}>{r.label}</a>
-            </Magnet>
-          ))}
+          <Magnet><a href="#experience" style={ctaPrimary}>{D.ui.viewExperience}</a></Magnet>
           <Magnet>
             <a href="https://github.com/Filipcsupka" target="_blank" rel="noopener noreferrer" style={ctaGhost}>GITHUB →</a>
           </Magnet>
           <Magnet>
-            <button onClick={() => window.dispatchEvent(new CustomEvent("open-chat"))} style={ctaChat}>⚡ AI CHAT</button>
+            <button onClick={() => window.dispatchEvent(new CustomEvent("open-chat"))} style={ctaChat}>⚡ {D.ui.aiChat}</button>
           </Magnet>
         </div>
       </div>
@@ -165,7 +163,7 @@ function Hero() {
         fontSize: 11, color: "#5f7f9e",
         display: "flex", flexDirection: "column", alignItems: "center", gap: 8,
       }}>
-        <span style={{ letterSpacing: "0.2em" }}>SCROLL TO DEPLOY</span>
+        <span style={{ letterSpacing: "0.2em" }}>{D.ui.scroll}</span>
         <div className="fx-scroll-line" style={{
           width: 1, height: 36, background: "linear-gradient(to bottom, #42e0ff, transparent)",
           transformOrigin: "top",
@@ -198,7 +196,7 @@ const ctaChat = {
 /* ─── Section header ──────────────────────────────────────────── */
 function SectionHead({ cmd, title, index }) {
   const barRef = useRef(null);
-  useLayoutEffect(() => {
+  useMotionLayoutEffect(() => {
     if (fxReduced()) return;
     const tween = gsap.from(barRef.current, {
       scaleX: 0, transformOrigin: "left", duration: 1.1, ease: "power3.out",
@@ -209,15 +207,17 @@ function SectionHead({ cmd, title, index }) {
 
   return (
     <div style={{ marginBottom: 32 }}>
-      <div style={{
-        display: "flex", alignItems: "baseline", gap: 12,
-        fontSize: 11, color: "#5f7f9e", letterSpacing: "0.08em", marginBottom: 10, overflow: "hidden",
-      }}>
-        {index && <span style={{ color: "#42e0ff", fontWeight: 700 }}>{index}</span>}
-        <DecryptedText text={cmd} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} />
-      </div>
+      {cmd && (
+        <div style={{
+          display: "flex", alignItems: "baseline", gap: 12,
+          fontSize: 11, color: "#5f7f9e", letterSpacing: "0.08em", marginBottom: 10, overflow: "hidden",
+        }}>
+          {index && <span style={{ color: "#42e0ff", fontWeight: 700 }}>{index}</span>}
+          <DecryptedText text={cmd} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} />
+        </div>
+      )}
       <SplitHeading as="h2" style={{
-        fontFamily: "'Orbitron', monospace", fontSize: "clamp(1.5rem, 3.2vw, 2.4rem)",
+        fontFamily: "'Oxanium', monospace", fontSize: "clamp(1.5rem, 3.2vw, 2.4rem)",
         fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase",
         color: "#edf7ff", margin: 0, lineHeight: 1.2, paddingBottom: "0.1em",
       }}>
@@ -231,4 +231,4 @@ function SectionHead({ cmd, title, index }) {
   );
 }
 
-Object.assign(window, { Backdrop, Hero, SectionHead, useIsMobile });
+export { Backdrop, Hero, SectionHead, useIsMobile };

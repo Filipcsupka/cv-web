@@ -2,7 +2,7 @@
 
 Personal CV/portfolio site for Filip Csupka — DevOps / SRE / Kubernetes Engineer.
 
-Built with Next.js 15 static export, served by nginx alpine inside a Docker container. Deployed on a Hetzner K8s cluster via Cloudflare Tunnel. Live cluster metrics are pulled at deploy time by a K8s init container and served as `/status.json`.
+Node.js and React render static HTML for Slovak at `/` and English at `/en/`. nginx serves the generated files in Docker. Deployed on a Hetzner K8s cluster via Cloudflare Tunnel. Live cluster metrics are pulled at deploy time by a K8s init container and served as `/status.json`.
 
 ---
 
@@ -10,9 +10,9 @@ Built with Next.js 15 static export, served by nginx alpine inside a Docker cont
 
 | Layer | Tech |
 | --- | --- |
-| Frontend | Next.js 15, React 19, Tailwind CSS v4, TypeScript |
-| Fonts | Orbitron (display), JetBrains Mono (mono) |
-| Build output | Static export (`out/`) |
+| Frontend | React 18, JSX, CSS, GSAP, Lenis |
+| Fonts | Oxanium (display), JetBrains Mono (mono) |
+| Build output | Prerendered HTML and an esbuild client bundle (`out/`) |
 | Server | nginx 1.27 alpine |
 | Container | Docker multi-stage build |
 | CI/CD | GitHub Actions → GHCR |
@@ -23,11 +23,11 @@ Built with Next.js 15 static export, served by nginx alpine inside a Docker cont
 ## Local development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-App runs at [http://localhost:3000](http://localhost:3000).
+The dev command builds and serves `out/` at [http://localhost:3000](http://localhost:3000). Run `npm run build` to regenerate the output after editing. `npm run lint` compiles the server and client modules and renders all pages in memory.
 
 ---
 
@@ -36,7 +36,7 @@ App runs at [http://localhost:3000](http://localhost:3000).
 **Build:**
 
 ```bash
-docker build --build-arg APP_VERSION=1.0.0 -t filip-cv:1.0.0 .
+docker build -t filip-cv:local .
 ```
 
 **Run:**
@@ -46,7 +46,7 @@ docker compose up
 # → http://localhost:8080
 ```
 
-**Version** is injected at build time via `--build-arg APP_VERSION=x.x.x` and baked into the static HTML as `NEXT_PUBLIC_APP_VERSION`. CI passes the git tag automatically.
+The Node.js stage runs `npm ci` and `npm run build`. The nginx stage serves `out/`.
 
 ---
 
@@ -84,18 +84,22 @@ On localhost the metrics section shows `—` with a `deploy to K8s for live metr
 ## Project structure
 
 ```text
-my-cv-project/
-├── src/
-│   ├── app/
-│   │   ├── page.tsx              # Main page — hero, stack, experience, contact
-│   │   ├── layout.tsx            # Fonts, metadata
-│   │   └── globals.css           # Design tokens, animations
-│   └── components/
-│       ├── CV.tsx                # Experience timeline, skill bars
-│       └── BackgroundCanvas.tsx  # Animated K8s topology canvas
+cv-web/
+├── static/
+│   ├── app.jsx
+│   ├── client.jsx
+│   ├── company.js
+│   ├── copy.js
+│   ├── data.js
+│   ├── data.sk.js
+│   ├── index.html
+│   └── privacy.jsx
+├── scripts/
+│   ├── build.mjs
+│   └── render.jsx
 ├── nginx/
 │   └── nginx.conf                # gzip, cache headers, Cloudflare real IP, /healthz
-├── Dockerfile                    # Multi-stage: node:20-alpine → nginx:1.27-alpine
+├── Dockerfile                    # Multi-stage: node:24-alpine → nginx:1.27-alpine
 ├── docker-compose.yml            # Local container testing
 └── .github/
     └── workflows/

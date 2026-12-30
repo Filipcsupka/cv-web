@@ -1,12 +1,13 @@
-/* global React, gsap, ScrollTrigger, Reveal, SpotlightCard, SectionHead, useIsMobile */
-const { useState: useS, useEffect: useE, useRef: useR, useLayoutEffect: useLE } = React;
-const D2 = window.CV_DATA;
+import React, { useState as useS, useEffect as useE, useRef as useR } from "react";
+import { gsap, ScrollTrigger, Reveal, SpotlightCard, fxReduced, useMotionLayoutEffect as useLE } from "./fx";
+import { SectionHead, useIsMobile } from "./core";
+import { certificates, company } from "./company";
 
 /* ─── TOOLBOX + FLOWS — what I run, where I ran it, and how work moves ─── */
 const MONO = "'JetBrains Mono', monospace";
 const GLASS = "rgba(7,27,49,0.62)";
 
-function StackSection() {
+function StackSection({ data: D2 }) {
   const isMobile = useIsMobile();
   const [sel, setSel] = useS("all");
   const ctxs = D2.contexts;
@@ -17,20 +18,20 @@ function StackSection() {
       position: "relative", zIndex: 2,
       maxWidth: 1180, margin: "0 auto", padding: "60px 16px 100px",
     }}>
-      <SectionHead index="01" cmd="$ helm list -A  # what I actually run, and where" title="TOOLBOX & FLOWS" />
+      <SectionHead index="01" cmd={D2.ui.stackCommand} title={D2.ui.stackTitle} />
 
       <Reveal as="p" y={18} style={{
         color: "#a8bfd6", fontSize: 13, lineHeight: 1.7, maxWidth: 640,
         margin: "0 0 28px", fontFamily: MONO,
       }}>
-        Tools grouped by the job they do. Filter by engagement to see what each one actually ran on.
+        {D2.ui.stackIntro}
       </Reveal>
 
       {/* engagement filter */}
-      <Reveal y={16} stagger={0.06} role="group" aria-label="Filter tools by engagement" style={{
+      <Reveal y={16} stagger={0.06} role="group" aria-label={D2.ui.stackFilter} style={{
         display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 22,
       }}>
-        {[{ key: "all", label: "All engagements", color: "#42e0ff" }, ...ctxs].map((c) => {
+        {[{ key: "all", label: D2.ui.allEngagements, color: "#42e0ff" }, ...ctxs].map((c) => {
           const on = sel === c.key;
           return (
             <button key={c.key} onClick={() => setSel(c.key)} aria-pressed={on} style={{
@@ -59,7 +60,7 @@ function StackSection() {
       <div style={{ borderTop: "1px solid rgba(66,224,255,0.16)" }}>
         {D2.toolbox.map((row) => (
           <Reveal key={row.key} y={20}>
-            <ToolRow row={row} sel={sel} ctxColor={ctxColor} isMobile={isMobile} />
+            <ToolRow row={row} sel={sel} ctxColor={ctxColor} />
           </Reveal>
         ))}
       </div>
@@ -67,14 +68,14 @@ function StackSection() {
       {/* flows */}
       <div style={{ marginTop: 64 }}>
         <Reveal as="h3" y={20} style={{
-          fontFamily: "'Orbitron', monospace", fontSize: "clamp(1.1rem, 2vw, 1.4rem)",
+          fontFamily: "'Oxanium', monospace", fontSize: "clamp(1.1rem, 2vw, 1.4rem)",
           fontWeight: 800, letterSpacing: "0.1em", color: "#edf7ff", margin: "0 0 8px",
-        }}><span style={{ color: "#42e0ff" }}>./</span>FLOWS</Reveal>
+        }}><span style={{ color: "#42e0ff" }}>./</span>{D2.ui.flowsTitle}</Reveal>
         <Reveal as="p" y={16} style={{
           color: "#a8bfd6", fontSize: 13, lineHeight: 1.7, maxWidth: 640,
           margin: "0 0 22px", fontFamily: MONO,
         }}>
-          How work moves on each engagement, in the order it happens.
+          {D2.ui.flowsIntro}
         </Reveal>
         <div style={{ borderTop: "1px solid rgba(66,224,255,0.16)" }}>
           {D2.flows.map((f) => (
@@ -86,14 +87,11 @@ function StackSection() {
   );
 }
 
-function ToolRow({ row, sel, ctxColor, isMobile }) {
+function ToolRow({ row, sel, ctxColor }) {
   const rowActive = sel === "all" || row.tools.some((t) => t.in.length === 0 || t.in.includes(sel));
   return (
-    <div style={{
-      display: "grid",
-      gridTemplateColumns: isMobile ? "1fr" : "220px 1fr",
-      gap: isMobile ? 10 : 24, alignItems: "baseline",
-      padding: isMobile ? "16px 0" : "15px 0",
+    <div className="stack-row tool-row" style={{
+      alignItems: "baseline",
       borderBottom: "1px solid rgba(66,224,255,0.16)",
       opacity: rowActive ? 1 : 0.35,
       transition: "opacity 0.3s",
@@ -101,7 +99,7 @@ function ToolRow({ row, sel, ctxColor, isMobile }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ width: 8, height: 8, borderRadius: 2, background: row.color, flexShrink: 0, boxShadow: `0 0 10px ${row.color}88` }} />
         <span style={{
-          fontFamily: "'Orbitron', monospace", fontSize: 13, fontWeight: 700,
+          fontFamily: "'Oxanium', monospace", fontSize: 13, fontWeight: 700,
           letterSpacing: "0.04em", color: "#edf7ff",
         }}>{row.title}</span>
       </div>
@@ -163,10 +161,8 @@ function FlowRow({ flow, color, dim, isMobile }) {
   }, [isMobile]);
 
   return (
-    <div ref={rowRef} style={{
-      display: "grid",
-      gridTemplateColumns: isMobile ? "1fr" : "220px 1fr",
-      gap: isMobile ? 14 : 24, alignItems: "start",
+    <div ref={rowRef} className="stack-row" style={{
+      alignItems: "start",
       padding: "20px 0",
       borderBottom: "1px solid rgba(66,224,255,0.16)",
       opacity: dim ? 0.3 : 1,
@@ -175,51 +171,44 @@ function FlowRow({ flow, color, dim, isMobile }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0, boxShadow: `0 0 10px ${color}` }} />
         <span style={{
-          fontFamily: "'Orbitron', monospace", fontSize: 13, fontWeight: 700,
+          fontFamily: "'Oxanium', monospace", fontSize: 13, fontWeight: 700,
           letterSpacing: "0.04em", color: "#edf7ff",
         }}>{flow.title}</span>
       </div>
 
-      <ol style={{
-        listStyle: "none", margin: 0, padding: 0, position: "relative",
-        display: "grid",
-        gridTemplateColumns: isMobile ? "1fr" : `repeat(${n}, minmax(0, 1fr))`,
-        gap: isMobile ? 14 : 12,
-      }}>
-        <span ref={lineRef} aria-hidden="true" style={isMobile ? {
-          position: "absolute", left: 4, top: 6, bottom: 6, width: 1,
-          background: `${color}88`, transformOrigin: "top",
-        } : {
-          position: "absolute", left: 4, right: 4, top: 4, height: 1,
-          background: `${color}88`, transformOrigin: "left",
-        }} />
-        {flow.steps.map((s, k) => (
-          <li key={s.s} style={{
-            position: "relative", fontFamily: MONO,
-            paddingTop: isMobile ? 0 : 18, paddingLeft: isMobile ? 22 : 0,
-          }}>
-            <span data-flow-dot aria-hidden="true" style={{
-              position: "absolute", left: 0, top: isMobile ? 4 : 0,
-              width: 9, height: 9, borderRadius: "50%",
-              background: "#03101f", border: `2px solid ${color}`,
-              boxShadow: `0 0 8px ${color}88`,
-            }} />
-            <div style={{ color: "#edf7ff", fontSize: 12.5, fontWeight: 700 }}>
-              <span style={{ color, fontWeight: 600, marginRight: 6 }}>{k + 1}</span>{s.s}
-            </div>
-            <div style={{ color: "#a8bfd6", fontSize: 11.5, lineHeight: 1.5, marginTop: 3 }}>{s.t}</div>
-          </li>
-        ))}
-      </ol>
+      <div className="flow-timeline">
+        <span ref={lineRef} aria-hidden="true" className="flow-line" style={{ background: `${color}88` }} />
+        <ol className="flow-steps" style={{ "--flow-steps": n }}>
+          {flow.steps.map((s, k) => (
+            <li key={s.s} style={{ position: "relative", fontFamily: MONO }}>
+              <span data-flow-dot aria-hidden="true" style={{
+                position: "absolute", left: 0,
+                width: 9, height: 9, borderRadius: "50%",
+                background: "#03101f", border: `2px solid ${color}`,
+                boxShadow: `0 0 8px ${color}88`,
+              }} />
+              <div style={{ color: "#edf7ff", fontSize: 12.5, fontWeight: 700 }}>
+                <span style={{ color, fontWeight: 600, marginRight: 6 }}>{k + 1}</span>{s.s}
+              </div>
+              <div style={{ color: "#a8bfd6", fontSize: 11.5, lineHeight: 1.5, marginTop: 3 }}>{s.t}</div>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }
 
 /* ─── EXPERIENCE ──────────────────────────────────────────────── */
-function ExperienceSection() {
+function ExperienceSection({ data: D2 }) {
   const ref = useR(null);
   const fillRef = useR(null);
-  const [open, setOpen] = useS(0);
+  const [open, setOpen] = useS(null);
+  useE(() => {
+    setOpen(0);
+    const refresh = setTimeout(() => ScrollTrigger.refresh(), 700);
+    return () => clearTimeout(refresh);
+  }, []);
   const isMobile = useIsMobile();
 
   // timeline fill follows scroll through the section
@@ -239,9 +228,9 @@ function ExperienceSection() {
 
   return (
     <section id="experience" ref={ref} style={sectionStyle}>
-      <SectionHead index="02" cmd="$ kubectl describe deployment/filip-csupka --show-history" title="EXPERIENCE" />
+      <SectionHead index="02" cmd="$ kubectl describe deployment/filip-csupka --show-history" title={D2.ui.experienceTitle} />
 
-      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "32px 1fr" : "60px 1fr", gap: isMobile ? 12 : 24 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "32px minmax(0, 1fr)" : "60px minmax(0, 1fr)", gap: isMobile ? 12 : 24 }}>
         <div style={{ position: "relative" }}>
           <div style={{
             position: "absolute", left: 28, top: 0, bottom: 0, width: 2,
@@ -258,7 +247,7 @@ function ExperienceSection() {
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {D2.experience.map((job, i) => (
             <Reveal key={job.id} y={36} x={24}>
-              <ExpRow job={job} idx={i} open={open === i} onToggle={() => toggle(i)} />
+              <ExpRow job={job} idx={i} open={open === null || open === i} ui={D2.ui} onToggle={() => toggle(i)} />
             </Reveal>
           ))}
         </div>
@@ -267,7 +256,7 @@ function ExperienceSection() {
   );
 }
 
-function ExpRow({ job, idx, open, onToggle }) {
+function ExpRow({ job, idx, open, ui, onToggle }) {
   const color = job.color;
 
   return (
@@ -309,64 +298,65 @@ function ExpRow({ job, idx, open, onToggle }) {
               ● {job.org}
             </span>
             <span style={{ marginLeft: "auto", color: "#5cffb1", fontSize: 11 }}>
-              status: <strong>{job.status}</strong>
+              {ui.status}: <strong>{job.status}</strong>
             </span>
             <span aria-hidden="true" style={{ color: "#5f7f9e", fontSize: 11 }}>{open ? "▾" : "▸"}</span>
           </div>
           <div style={{
             color: "#edf7ff", fontSize: 17, fontWeight: 700, marginTop: 8,
-            fontFamily: "'Orbitron', monospace", letterSpacing: "0.02em",
+            fontFamily: "'Oxanium', monospace", letterSpacing: "0.02em",
           }}>{job.title}</div>
           <div style={{ color: "#a8bfd6", fontSize: 12, marginTop: 4 }}>
-            <span style={{ color: "#5f7f9e" }}>focus:</span> {job.focus}
+            <span style={{ color: "#5f7f9e" }}>{ui.focus}:</span> {job.focus}
           </div>
         </button>
 
-        <div style={{
-          maxHeight: open ? 2400 : 0,
-          overflow: "hidden",
-          transition: "max-height 0.5s ease",
+        <div inert={open ? undefined : ""} style={{
+          display: "grid", gridTemplateRows: open ? "1fr" : "0fr",
+          transition: "grid-template-rows 0.5s ease",
         }}>
-          <div style={{ padding: "0 20px 20px", borderTop: `1px dashed ${color}40` }}>
-            <div style={{
-              padding: "16px 0 12px",
-              color: "#f3e99a", fontSize: 13, lineHeight: 1.7, fontFamily: MONO,
-            }}>
-              <span style={{ color: "#5f7f9e" }}># summary</span><br />
-              {job.summary}
-            </div>
-
-            <div style={{
-              fontSize: 11, color: "#5f7f9e", letterSpacing: "0.1em", textTransform: "uppercase",
-              marginBottom: 8, marginTop: 8,
-            }}>⸬ highlights ({job.highlights.length})</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {job.highlights.map((h, k) => (
-                <HighlightLog key={k} text={h} idx={k} color={color} active={open} />
-              ))}
-            </div>
-
-            {job.situations && job.situations.length > 0 && (
-              <div style={{ marginTop: 18 }}>
-                <div style={{
-                  fontSize: 11, color: "#5f7f9e", letterSpacing: "0.1em", textTransform: "uppercase",
-                  marginBottom: 8,
-                }}>⸬ situations ({job.situations.length})</div>
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  {job.situations.map((s) => (
-                    <div key={s.t} style={{
-                      padding: "10px 0", borderTop: `1px solid ${color}26`, fontFamily: MONO,
-                    }}>
-                      <div style={{ color: "#edf7ff", fontSize: 12.5, fontWeight: 700 }}>{s.t}</div>
-                      <div style={{ color: "#a8bfd6", fontSize: 12, lineHeight: 1.6, marginTop: 2 }}>{s.d}</div>
-                    </div>
-                  ))}
-                </div>
+          <div style={{ overflow: "hidden" }}>
+            <div style={{ padding: "0 20px 20px", borderTop: `1px dashed ${color}40` }}>
+              <div style={{
+                padding: "16px 0 12px",
+                color: "#f3e99a", fontSize: 13, lineHeight: 1.7, fontFamily: MONO,
+              }}>
+                <span style={{ color: "#5f7f9e" }}># {ui.summary}</span><br />
+                {job.summary}
               </div>
-            )}
 
-            <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {job.tags.map((tag) => <Tag key={tag} text={tag} color={color} />)}
+              <div style={{
+                fontSize: 11, color: "#5f7f9e", letterSpacing: "0.1em", textTransform: "uppercase",
+                marginBottom: 8, marginTop: 8,
+              }}>⸬ {ui.highlights} ({job.highlights.length})</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {job.highlights.map((h, k) => (
+                  <HighlightLog key={k} text={h} idx={k} color={color} active={open} />
+                ))}
+              </div>
+
+              {job.situations && job.situations.length > 0 && (
+                <div style={{ marginTop: 18 }}>
+                  <div style={{
+                    fontSize: 11, color: "#5f7f9e", letterSpacing: "0.1em", textTransform: "uppercase",
+                    marginBottom: 8,
+                  }}>⸬ {ui.situations} ({job.situations.length})</div>
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    {job.situations.map((s) => (
+                      <div key={s.t} style={{
+                        padding: "10px 0", borderTop: `1px solid ${color}26`, fontFamily: MONO,
+                      }}>
+                        <div style={{ color: "#edf7ff", fontSize: 12.5, fontWeight: 700 }}>{s.t}</div>
+                        <div style={{ color: "#a8bfd6", fontSize: 12, lineHeight: 1.6, marginTop: 2 }}>{s.d}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {job.tags.map((tag) => <Tag key={tag} text={tag} color={color} />)}
+              </div>
             </div>
           </div>
         </div>
@@ -415,16 +405,16 @@ function Tag({ text, color }) {
 }
 
 /* ─── ABOUT ME ──────────────────────────────────────────────── */
-function AboutSection() {
+function AboutSection({ data: D2 }) {
   return (
     <section id="about" style={sectionStyle}>
-      <SectionHead index="03" cmd="$ kubectl describe human/filip-csupka -o yaml" title="ABOUT ME" />
+      <SectionHead index="03" cmd="$ kubectl describe human/filip-csupka -o yaml" title={D2.ui.aboutTitle} />
 
       <Reveal y={20} style={{
         color: "#a8bfd6", fontSize: 13, lineHeight: 1.7, maxWidth: 760,
         marginBottom: 24, fontFamily: MONO,
       }}>
-        Hyperactive family-first human with too many hobbies, a home Kubernetes cluster, and a healthy belief that learning starts exactly where confidence ends.
+        {D2.ui.aboutIntro}
       </Reveal>
 
       <Reveal stagger={0.1} y={36} style={{
@@ -435,8 +425,8 @@ function AboutSection() {
         {D2.about.map((a, i) => <AboutCard key={a.key} item={a} idx={i} />)}
       </Reveal>
 
-      <Reveal y={30} style={{ marginTop: 18 }}><NotesCard /></Reveal>
-      <LangRibbon />
+      <Reveal y={30} style={{ marginTop: 18 }}><NotesCard data={D2} /></Reveal>
+      <LangRibbon data={D2} />
     </section>
   );
 }
@@ -468,7 +458,7 @@ function AboutCard({ item, idx }) {
   );
 }
 
-function NotesCard() {
+function NotesCard({ data: D2 }) {
   const [active, setActive] = useS(0);
   const [tick, setTick] = useS(0);
 
@@ -487,7 +477,7 @@ function NotesCard() {
       boxShadow: "0 14px 30px rgba(0,0,0,0.3)",
     }}>
       <div style={{ fontFamily: MONO, fontSize: 11, color: "#5f7f9e", letterSpacing: "0.1em", marginBottom: 12 }}>
-        # operating_notes <span style={{ color: "#5cffb1" }}>⸬ tick {tick}</span>
+        # {D2.ui.operatingNotes} <span style={{ color: "#5cffb1" }}>⸬ {D2.ui.tick} {tick}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {D2.notes.map((note, i) => {
@@ -516,7 +506,7 @@ function NotesCard() {
   );
 }
 
-function LangRibbon() {
+function LangRibbon({ data: D2 }) {
   const ref = useR(null);
   useLE(() => {
     if (fxReduced()) return;
@@ -564,10 +554,10 @@ function LangRibbon() {
 }
 
 /* ─── CONTACT ──────────────────────────────────────────────────── */
-function ContactSection() {
+function ContactSection({ data: D2 }) {
   return (
     <section id="contact" style={sectionStyle}>
-      <SectionHead index="04" cmd="$ kubectl exec -it filip-csupka -- /bin/contact" title="CONTACT" />
+      <SectionHead index="04" cmd="$ kubectl exec -it filip-csupka -- /bin/contact" title={D2.ui.contactTitle} />
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 28, maxWidth: 760, margin: "0 auto" }}>
         <Reveal y={40} style={{
@@ -583,7 +573,7 @@ function ContactSection() {
             <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#FFBD2E" }} />
             <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#28C840" }} />
             <span style={{ marginLeft: 14, fontSize: 11, color: "#5f7f9e", fontFamily: MONO }}>
-              filip@sre-cluster:~$ contact --human
+              {D2.ui.contactPrompt}
             </span>
           </div>
           <div style={{ padding: 26, fontFamily: MONO, fontSize: 13 }}>
@@ -591,7 +581,7 @@ function ContactSection() {
               <span style={{ color: "#42e0ff" }}>filip@sre-cluster</span>
               <span style={{ color: "#5f7f9e" }}>:</span>
               <span style={{ color: "#a78bfa" }}>~</span>
-              <span style={{ color: "#5f7f9e" }}>$</span> echo "$CONTACT_INFO"
+              <span style={{ color: "#5f7f9e" }}>$</span> {D2.ui.contactEcho}
             </div>
             <Reveal stagger={0.08} y={0} x={-24} duration={0.6} start="top 85%">
               {D2.contact.map((c) => <ContactRow key={c.key} c={c} />)}
@@ -610,15 +600,20 @@ function ContactSection() {
           </div>
         </Reveal>
 
+        <Reveal y={20} className="business-card">
+          <h3>{D2.business.companyTitle}</h3>
+          <CompanyDetails labels={D2.business} />
+        </Reveal>
+
         <div>
           <Reveal y={14} style={{ fontFamily: MONO, fontSize: 11, color: "#5f7f9e", letterSpacing: "0.1em", marginBottom: 12 }}>
-            $ ls ~/projects/
+            {D2.ui.projectsPrompt}
           </Reveal>
           <Reveal as="h3" y={20} style={{
-            fontFamily: "'Orbitron', monospace", fontSize: "1.4rem", letterSpacing: "0.08em",
+            fontFamily: "'Oxanium', monospace", fontSize: "1.4rem", letterSpacing: "0.08em",
             color: "#edf7ff", margin: "0 0 16px",
           }}>
-            <span style={{ color: "#42e0ff" }}>./</span>SIDE PROJECTS
+            <span style={{ color: "#42e0ff" }}>./</span>{D2.ui.sideProjectsTitle}
           </Reveal>
           <Reveal stagger={0.1} y={32} style={{
             display: "grid",
@@ -691,7 +686,7 @@ function SideProjectCard({ sp, idx }) {
         </span>
       </div>
       <div style={{
-        color: "#edf7ff", fontFamily: "'Orbitron', monospace", fontSize: 14,
+        color: "#edf7ff", fontFamily: "'Oxanium', monospace", fontSize: 14,
         fontWeight: 700, marginBottom: 6, letterSpacing: "0.02em",
       }}>{sp.name + (sp.href ? "  →" : "")}</div>
       <div style={{ color: "#a8bfd6", fontSize: 12, lineHeight: 1.6, fontFamily: MONO }}>{sp.blurb}</div>
@@ -705,4 +700,56 @@ const sectionStyle = {
   maxWidth: 1180, margin: "0 auto",
 };
 
-Object.assign(window, { StackSection, ExperienceSection, AboutSection, ContactSection });
+function BusinessList({ items }) {
+  return (
+    <Reveal as="ul" className="business-card business-list">
+      {items.map(item => <li key={item}>{item}</li>)}
+    </Reveal>
+  );
+}
+
+function ServicesSection({ labels }) {
+  return (
+    <section id="services" style={sectionStyle}>
+      <SectionHead title={labels.servicesTitle} />
+      <BusinessList items={labels.services} />
+      <p className="business-capacity"><strong>{labels.capacityTitle}</strong> · {labels.capacity}</p>
+    </section>
+  );
+}
+
+function ReferencesSection({ labels }) {
+  return (
+    <>
+      <section id="references" style={sectionStyle}>
+        <SectionHead title={labels.referencesTitle} />
+        <BusinessList items={labels.references} />
+      </section>
+      {certificates.length > 0 && (
+        <section id="certificates" style={sectionStyle}>
+          <SectionHead title={labels.certificatesTitle} />
+          <Reveal as="ul" className="business-card business-list">
+            {certificates.map(({ name, issuer, url }) => (
+              <li key={url}><a href={url}>{name}</a> · {issuer}</li>
+            ))}
+          </Reveal>
+        </section>
+      )}
+    </>
+  );
+}
+
+function CompanyDetails({ labels }) {
+  return (
+    <address className="company-details">
+      <strong>{company.name}</strong><br />
+      {company.address}<br />
+      {labels.registrationLabel} {company.registrationNumber} · {labels.taxLabel} {company.taxNumber} · {labels.vatLabel} {company.vatNumber}<br />
+      {labels.register(company.registerSection, company.registerFile)}<br />
+      {labels.directorLabel} {company.director}<br />
+      {labels.emailLabel} <a href={`mailto:${company.email}`}>{company.email}</a> · {labels.phoneLabel} <a href={company.telephoneUrl}>{company.phone}</a>
+    </address>
+  );
+}
+
+export { ServicesSection, ReferencesSection, CompanyDetails, StackSection, ExperienceSection, AboutSection, ContactSection };
