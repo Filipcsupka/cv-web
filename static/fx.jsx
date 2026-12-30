@@ -1,19 +1,23 @@
-/* global React, gsap, ScrollTrigger, SplitText, Lenis */
+import React, { useRef, useEffect, useLayoutEffect } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
+import Lenis from "lenis";
 /*
   Motion layer. GSAP (ScrollTrigger, SplitText) + Lenis, plus ports of
   React Bits components (Aurora, DecryptedText, SpotlightCard, Magnet,
-  ScrollVelocity, ClickSpark, GradientText) written against the global
-  React / GSAP builds, so the site stays buildless.
+  ScrollVelocity, ClickSpark, GradientText).
 */
-(() => {
-  const { useRef, useEffect, useLayoutEffect } = React;
+const useMotionLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
+export const {
+  initSmoothScroll, Aurora, Reveal, SplitHeading, DecryptedText, SpotlightCard,
+  Magnet, VelocityMarquee, ClickSpark, GradientText, fxReduced,
+} = (() => {
   const reduced = () =>
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const canHover = () =>
     window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  gsap.registerPlugin(ScrollTrigger, SplitText);
 
   /* ─── Lenis smooth scroll, driven by the GSAP ticker ─────────── */
   let lenis = null;
@@ -164,7 +168,7 @@ void main(){
   /* ─── Reveal: fade/rise on scroll (ScrollTrigger) ───────────── */
   function Reveal({ as: Tag = "div", y = 32, x = 0, delay = 0, stagger = 0, duration = 0.9, children, style, start = "top 88%", ...rest }) {
     const ref = useRef(null);
-    useLayoutEffect(() => {
+    useMotionLayoutEffect(() => {
       if (reduced()) return;
       const el = ref.current;
       const targets = stagger ? el.children : el;
@@ -182,7 +186,7 @@ void main(){
   /* ─── SplitHeading: SplitText chars rising on scroll/mount ──── */
   function SplitHeading({ as: Tag = "h2", children, style, immediate = false, gradient, delay = 0, ...rest }) {
     const ref = useRef(null);
-    useLayoutEffect(() => {
+    useMotionLayoutEffect(() => {
       if (reduced()) return;
       const el = ref.current;
       let split, cancelled = false;
@@ -207,10 +211,11 @@ void main(){
                 c.style.webkitTextFillColor = "transparent";
               });
             }
+            if (immediate) return;
             return gsap.from(self.chars, {
               yPercent: 110, opacity: 0, rotate: 6, duration: 0.9, delay,
               ease: "power4.out", stagger: { each: 0.035, from: "start" },
-              scrollTrigger: immediate ? undefined : { trigger: el, start: "top 88%", once: true },
+              scrollTrigger: { trigger: el, start: "top 88%", once: true },
             });
           },
         });
@@ -254,6 +259,7 @@ void main(){
     const ref = useRef(null);
     const glow = useRef(null);
     const onMove = (e) => {
+      if (!canHover()) return;
       const r = ref.current.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
       glow.current.style.background = `radial-gradient(360px circle at ${x}px ${y}px, ${color}2e, transparent 65%)`;
@@ -263,7 +269,7 @@ void main(){
     return (
       <Tag
         ref={ref}
-        onMouseMove={canHover() ? onMove : undefined}
+        onMouseMove={onMove}
         onMouseEnter={() => { glow.current.style.opacity = 1; }}
         onMouseLeave={() => { glow.current.style.opacity = 0; }}
         style={{ position: "relative", overflow: "hidden", ...style }}
@@ -305,7 +311,7 @@ void main(){
   /* ─── ScrollVelocity-style marquee ──────────────────────────── */
   function VelocityMarquee({ items, style }) {
     const rowRef = useRef(null);
-    useLayoutEffect(() => {
+    useMotionLayoutEffect(() => {
       const row = rowRef.current;
       if (reduced()) return;
       const ctx = gsap.context(() => {
@@ -400,8 +406,10 @@ void main(){
     );
   }
 
-  Object.assign(window, {
+  return {
     initSmoothScroll, Aurora, Reveal, SplitHeading, DecryptedText, SpotlightCard,
     Magnet, VelocityMarquee, ClickSpark, GradientText, fxReduced: reduced,
-  });
+  };
 })();
+
+export { gsap, ScrollTrigger, SplitText, useMotionLayoutEffect };

@@ -7,7 +7,7 @@ Ak je nieco v konflikte medzi tymto suborom a starsim obsahom inde v projekte, p
 
 - Nazov: `filip-cv`
 - Typ: osobny CV/portfolio web pre Filipa Csupku
-- Stack: Next.js, React, TypeScript, staticky export
+- Stack: React, JSX, esbuild, staticke HTML
 - Jazyk dokumentacie: anglictina
 
 ## Ciel repozitara
@@ -18,14 +18,14 @@ Ak je nieco v konflikte medzi tymto suborom a starsim obsahom inde v projekte, p
 
 ## Aktualny stav kodu
 
-- Frontend je v `src/`.
-- Build a deploy su postavene na Next.js static export a Docker.
+- Frontend je v `static/`.
+- Node.js cez esbuild a React vykresli stranky do `out/`. Docker serviruje tento vystup.
 - Servovanie prebieha cez `nginx/` konfiguraciu v kontejnery.
 - Produkcia je viazana na `../infra` GitOps repo a K8s manifesty.
 
 ## Ako repo lokalne pouzivat
 
-- Dev server: `npm install && npm run dev`
+- Dev server: `npm ci && npm run dev` (zostavi a serviruje `out/` na porte 3000)
 - Build: `npm run build`
 - Docker test: `docker compose up`
 
@@ -33,7 +33,7 @@ Ak sa meni UI, drz existujuci layout a neprepisuj ho zbytocne od nuly.
 
 ## Pravidla pre AI
 
-- Pred upravami si precitaj `README.md` a potom relevantne subory v `src/` alebo `nginx/`.
+- Pred upravami si precitaj `README.md` a potom relevantne subory v `static/` alebo `nginx/`.
 - Necommittuj secrets, `.env` subory ani generovane artefakty ako `out/`.
 - Pri zmene build alebo deploy casti skontroluj dopad na Dockerfile a workflowy.
 - Preferuj iterativne a male zmeny pred rozsiahlym refaktorom.

@@ -1,23 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8" />
-<title>Filip Csupka — DevOps / SRE / Kubernetes Engineer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="Senior DevOps &amp; SRE Engineer specialising in Kubernetes, OpenShift, GitOps, ArgoCD and cloud-native infrastructure." />
-<meta name="keywords" content="DevOps, SRE, Kubernetes, OpenShift, ArgoCD, GitOps, Terraform, Platform Engineer" />
 <meta name="robots" content="index, follow" />
-
-<meta property="og:title" content="Filip Csupka — DevOps / SRE / Kubernetes Engineer" />
-<meta property="og:description" content="Senior DevOps &amp; SRE Engineer specialising in Kubernetes, OpenShift, GitOps, ArgoCD and cloud-native infrastructure." />
-<meta property="og:type" content="website" />
-<meta property="og:locale" content="en_US" />
-
+{{metadata}}
 <link rel="icon" href="/favicon.ico" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Oxanium:wght@500;700;800&display=swap" rel="stylesheet">
 
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -41,7 +33,7 @@
   .fx-chip:hover { transform: translateY(-2px); border-color: rgba(66,224,255,0.6) !important; }
   .fx-link:hover { color: #edf7ff !important; border-bottom-color: #5cffb1 !important; }
   .vm-word {
-    font-family: 'Orbitron', monospace; font-weight: 800; letter-spacing: 0.08em;
+    font-family: 'Oxanium', monospace; font-weight: 800; letter-spacing: 0.08em;
     font-size: clamp(1.3rem, 3.4vw, 2.4rem); text-transform: uppercase;
     color: transparent; -webkit-text-stroke: 1px rgba(66,224,255,0.55); padding: 0 0.5em;
   }
@@ -60,27 +52,64 @@
   *::-webkit-scrollbar-thumb { background: #3480b6; border-radius: 3px; }
   a { color: #42e0ff; }
   button { font-family: inherit; }
+  .stack-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+  .tool-row { padding-block: 15px; }
+  .flow-timeline { position: relative; }
+  .flow-line { position: absolute; inset: 4px 4px auto; height: 1px; transform-origin: left; }
+  .flow-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--flow-steps), minmax(0, 1fr));
+    gap: 12px;
+    overflow-wrap: anywhere;
+  }
+  .flow-steps li { padding-top: 18px; }
+  [data-flow-dot] { top: 0; }
+  .business-card {
+    border: 1px solid #24577e;
+    border-radius: 10px;
+    background: rgba(7,27,49,0.82);
+    padding: 20px 24px;
+    color: #a8bfd6;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .business-card h3 {
+    color: #edf7ff;
+    font-family: 'Oxanium', monospace;
+    font-size: 1.1rem;
+    margin: 0 0 12px;
+  }
+  .business-list { margin: 0; padding-left: 46px; }
+  .business-list li + li { margin-top: 12px; }
+  .business-list li::marker { color: #5cffb1; }
+  .business-capacity { color: #a8bfd6; font-size: 13px; line-height: 1.7; margin: 18px 0 0; }
+  .business-capacity strong, .company-details strong { color: #edf7ff; }
+  .company-details { font-style: normal; line-height: 1.8; overflow-wrap: anywhere; }
+  .privacy-page { max-width: 760px; margin: auto; padding: 40px 20px 64px; line-height: 1.7; }
+  .privacy-page h1, .privacy-page h2 { font-family: 'Oxanium', monospace; line-height: 1.25; }
+  .privacy-page h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); margin: 28px 0; }
+  .privacy-page h2 { font-size: 1.25rem; margin-top: 28px; }
+  .privacy-page p, .privacy-page li { color: #a8bfd6; overflow-wrap: anywhere; }
+  .privacy-page li + li { margin-top: 12px; }
+  @media (max-width: 767px) {
+    .site-nav { background: rgba(2,8,16,0.92) !important; }
+    .nav-host, .scroll-dots { display: none !important; }
+    .nav-links a { padding-inline: 5px !important; }
+    .stack-row, .flow-steps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .tool-row { padding-block: 16px; gap: 10px; }
+    .flow-line { inset: 6px auto 6px 4px; width: 1px; height: auto; transform-origin: top; }
+    .flow-steps li { padding: 0 0 0 22px; }
+    [data-flow-dot] { top: 4px; }
+    .business-card { padding: 16px; }
+    .business-list { padding-left: 36px; }
+  }
 </style>
 </head>
 <body>
-<div id="root"></div>
-
-<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
-
-<script src="https://unpkg.com/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/gsap@3.13.0/dist/ScrollTrigger.min.js" integrity="sha384-P8VzCVnT9NBUkMrpcIZrJbA7EBjJvh/fJS6PmP+4nLIM284DtsImIv8D0fFjIkeh" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/gsap@3.13.0/dist/SplitText.min.js" integrity="sha384-xb96EMJeax+NLXMC88ZBa1xAeAW+kn+horHh/zFlbMLG2UPWhMJJSlv7fi57hS+Q" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/lenis@1.3.11/dist/lenis.min.js" integrity="sha384-kdY9hFBPoAPpxcrLihsO3APivFOxtQwSeYdzFD5CIIfLurwhdMrEHhkQxZJDkxgk" crossorigin="anonymous"></script>
-
-<script src="data.js"></script>
-<script type="text/babel" src="fx.jsx"></script>
-<script type="text/babel" src="core.jsx"></script>
-<script type="text/babel" src="sections.jsx"></script>
-<script type="text/babel" src="chat-widget.jsx"></script>
-<script type="text/babel" src="app.jsx"></script>
-<script async src="https://lobby-api.filipcsupka.online/widget/widget.js"
-        data-hotel="lobby_7hDss6jT521xMwLBp-juIwjQ5fLt2wt_" data-lang="en"></script>
+<div id="root">{{body}}</div>
+{{scripts}}
 </body>
 </html>

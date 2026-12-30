@@ -1,9 +1,18 @@
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY static/ static/
+COPY scripts/ scripts/
+RUN npm run build
+
 FROM nginx:1.27-alpine
 
 RUN rm /etc/nginx/conf.d/default.conf
 
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
-COPY static/ /usr/share/nginx/html
+COPY --from=build /app/out/ /usr/share/nginx/html
 
 RUN addgroup -g 1001 -S appgroup && \
     adduser  -u 1001 -S appuser -G appgroup && \
